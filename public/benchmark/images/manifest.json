@@ -1,0 +1,56 @@
+{
+  "note": "Real JPEG photos from Wikimedia Commons at their original resolution (no upscaling): one cheese on a plain light background, with visible holes (Defective) or without holes (Clean), grouped by file size up to 500 KB, 1 MB, 5 MB and 10 MB.",
+  "images": [
+    {
+      "commons": "File:NCI swiss cheese.jpg"
+    },
+    {
+      "commons": "File:Emmental slices.jpg"
+    },
+    {
+      "commons": "File:Cheese.jpg"
+    },
+    {
+      "commons": "File:Ementál 02.jpg"
+    },
+    {
+      "commons": "File:Ementál 01.jpg"
+    },
+    {
+      "commons": "File:Emmental (fromage) 01.jpg"
+    },
+    {
+      "commons": "File:Emmental (fromage) 02.jpg"
+    },
+    {
+      "commons": "File:Emmentaler Stillleben.JPG"
+    },
+    {
+      "commons": "File:Jura Rebell1.JPG"
+    },
+    {
+      "commons": "File:Tomme vaudoise.jpg"
+    },
+    {
+      "commons": "File:Stromboli-2.JPG"
+    },
+    {
+      "commons": "File:Formant Seemerzler.jpg"
+    },
+    {
+      "commons": "File:Kaltbach4.JPG"
+    },
+    {
+      "commons": "File:L'oeil de Crosin2.JPG"
+    },
+    {
+      "commons": "File:Pouligny-saint-pierre (fromage) 04.jpg"
+    },
+    {
+      "commons": "File:Blue Stilton 10.jpg"
+    },
+    {
+      "commons": "File:Blue Stilton 11.jpg"
+    }
+  ]
+}

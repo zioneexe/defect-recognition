@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бенчмарк алгоритму</title>
+  <link rel="stylesheet" href="benchmark.css">
+</head>
+<body>
+  <header>
+    <h1>Бенчмарк розпізнавання фігур з дефектами</h1>
+    <p class="lead">Заміри виконує той самий Web Worker (<code>engine/worker.js</code>), що й застосунок. Час рахується через <code>performance.now()</code> усередині worker'а; відображення результату в замір не входить. Результати зберігаються в цьому браузері і переживають перезавантаження сторінки.</p>
+  </header>
+
+  <section class="panel" id="controls">
+    <h2>Параметри</h2>
+    <div class="grid-form">
+      <label>Запусків на набір <input id="repeats" type="number" min="1" max="20" value="10"></label>
+      <label>Прогрівальних запусків <input id="warmups" type="number" min="0" max="5" value="1"></label>
+      <label>Зображень для моделі розпізнавання <input id="modelImages" type="number" min="20" step="10" value="1000"></label>
+      <label>Епох моделі розпізнавання <input id="modelEpochs" type="number" min="1" value="100"></label>
+      <label>Обсяги для навчання (через кому) <input id="sizes" type="text" value="250, 500, 1000, 2000, 4000"></label>
+      <label>Епох у бенчмарку навчання <input id="bulkEpochs" type="number" min="1" value="20"></label>
+      <label>Швидкість навчання <input id="learningRate" type="number" min="0.001" max="1" step="0.01" value="0.05"></label>
+    </div>
+    <div class="actions">
+      <button id="runAll" class="primary">Запустити все</button>
+      <button id="runRecognition">Лише розпізнавання</button>
+      <button id="runTraining">Лише навчання (bulk)</button>
+      <button id="stop" disabled>Зупинити</button>
+      <span class="spacer"></span>
+      <button id="exportJson">Експорт JSON</button>
+      <button id="exportRecognitionCsv">CSV розпізнавання</button>
+      <button id="exportTrainingCsv">CSV навчання</button>
+      <button id="clear" class="danger">Очистити результати</button>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <p id="status" class="status">Готово до запуску.</p>
+  </section>
+
+  <section class="panel">
+    <h2>1. Середовище</h2>
+    <p class="hint">Поля, які браузер не може визначити сам, заповніть вручну; вони зберігаються разом з результатами.</p>
+    <div id="environment"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Тестові зображення</h2>
+    <div id="images"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Розпізнавання одного зображення: час у worker'і, ms</h2>
+    <div id="recognitionTable"></div>
+    <h3>Етапи (середнє за вимірювальними запусками), ms</h3>
+    <div id="stageTable"></div>
+    <h3>Перший запуск без прогріву: новий worker, у якому до цього лише навчалася мала модель (100 зображень, 10 епох), ms</h3>
+    <div id="coldTable"></div>
+    <div class="charts">
+      <figure><div id="chartPixels"></div><figcaption>Рисунок 1. Кількість пікселів → час розпізнавання (середнє, мін–макс)</figcaption></figure>
+      <figure><div id="chartStages"></div><figcaption>Рисунок 2. Розподіл часу розпізнавання за етапами</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4. Навчання на різній кількості зображень (bulk), ms</h2>
+    <div id="trainingTable"></div>
+    <div class="charts">
+      <figure><div id="chartTraining"></div><figcaption>Рисунок 3. Кількість зображень → час підготовки і навчання (середнє, мін–макс)</figcaption></figure>
+      <figure><div id="chartPerImage"></div><figcaption>Рисунок 4. Час на одне зображення під час підготовки</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>6. Дослідження параметрів навчання</h2>
+    <div class="grid-form">
+      <label>Зображень для навчання <input id="paramImages" type="number" value="1000"></label>
+      <label>Кількість епох (через кому) <input id="paramEpochs" type="text" value="50, 100, 200"></label>
+      <label>Швидкість навчання (через кому) <input id="paramRates" type="text" value="0.01, 0.05, 0.1"></label>
+      <label>Тестових зображень <input id="paramTest" type="number" value="500"></label>
+    </div>
+    <div class="actions"><button id="runParams">Запустити дослідження</button></div>
+    <div id="params"></div>
+  </section>
+
+  <section class="panel">
+    <h2>5. Валідація на реальних фото: чи правильно визначається клас і ділянки</h2>
+    <p class="hint">Тестові фото (сир з дірками) і контрольні фото без дірок. Червоні рамки показують знайдені ділянки.</p>
+    <div class="actions"><button id="runValidation">Запустити валідацію</button></div>
+    <div id="validation"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Журнал</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <script src="benchmark.js"></script>
+</body>
+</html>

@@ -49,3 +49,6 @@ Thumbs.db
 
 # Lab reports
 /report
+
+# Temporary transfer archives
+/.transfer

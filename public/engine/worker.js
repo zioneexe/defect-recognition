@@ -209,6 +209,18 @@ function evaluate(validation) {
   };
 }
 
+// Mean squared error and accuracy of the current network on a set of samples.
+function curvePoint(samples) {
+  let squared = 0;
+  let correct = 0;
+  for (const s of samples) {
+    const out = network.run(s.input)[0];
+    squared += (out - s.output[0]) ** 2;
+    if ((out >= 0.5) === Boolean(s.output[0])) correct++;
+  }
+  return { loss: squared / samples.length, accuracy: correct / samples.length };
+}
+
 async function train(data) {
   network = null;
   for (const image of data.images || []) {
@@ -243,6 +255,10 @@ async function train(data) {
         epoch: iterations,
         loss: error,
         elapsed: performance.now() - start,
+        // Optional learning curves for the benchmark page: every trackEvery epochs.
+        ...(data.trackEvery && (iterations === 1 || iterations % data.trackEvery === 0)
+          ? { curves: { training: curvePoint(training), validation: curvePoint(validation) } }
+          : {}),
       }),
   });
   const trainingTime = performance.now() - trainingStart;

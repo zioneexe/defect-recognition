@@ -1,0 +1,23 @@
+{
+  "note": "Expected labels set by visual inspection: Defective = visible holes, Clean = no holes. No extra control photos: the test set itself is balanced.",
+  "images": [],
+  "expected": {
+    "File:NCI swiss cheese.jpg": "Defective",
+    "File:Emmental slices.jpg": "Defective",
+    "File:Cheese.jpg": "Defective",
+    "File:Ementál 02.jpg": "Defective",
+    "File:Ementál 01.jpg": "Defective",
+    "File:Emmental (fromage) 01.jpg": "Defective",
+    "File:Emmental (fromage) 02.jpg": "Defective",
+    "File:Emmentaler Stillleben.JPG": "Defective",
+    "File:Jura Rebell1.JPG": "Clean",
+    "File:Tomme vaudoise.jpg": "Clean",
+    "File:Stromboli-2.JPG": "Clean",
+    "File:Formant Seemerzler.jpg": "Clean",
+    "File:Kaltbach4.JPG": "Clean",
+    "File:L'oeil de Crosin2.JPG": "Clean",
+    "File:Pouligny-saint-pierre (fromage) 04.jpg": "Clean",
+    "File:Blue Stilton 10.jpg": "Clean",
+    "File:Blue Stilton 11.jpg": "Clean"
+  }
+}
