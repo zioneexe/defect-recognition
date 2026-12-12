@@ -855,6 +855,7 @@ export class App implements OnDestroy {
         this.onRecognized(data);
         break;
       case 'error':
+        if (this.recognizing) this.progress = 0;
         this.training = this.recognizing = false;
         this.status = this.trained ? 'Training completed' : 'Training failed';
         this.fail(data.message);
@@ -1007,8 +1008,8 @@ export class App implements OnDestroy {
     this.cdr.markForCheck();
 
     try {
-      const { url, width, height } = this.inputImage;
-      this.worker!.postMessage({ type: 'recognize', url, width, height });
+      const { url, name, width, height } = this.inputImage;
+      this.worker!.postMessage({ type: 'recognize', url, name, width, height });
     } catch (e) {
       this.recognizing = false;
       this.fail(errorText(e));

@@ -342,7 +342,12 @@ async function handle(request, response) {
   if (request.method === 'GET' && route === '/api/events') return subscribe(request, response);
 
   if (route.startsWith('/api/files/')) {
-    const file = route.slice('/api/files/'.length).split('/').map(decodeURIComponent).join('/');
+    let file;
+    try {
+      file = route.slice('/api/files/'.length).split('/').map(decodeURIComponent).join('/');
+    } catch {
+      throw new HttpError(400, 'Malformed file path.');
+    }
     if (request.method === 'GET') return sendImage(response, file);
     if (request.method === 'PUT') {
       const unique = url.searchParams.get('unique') === '1';

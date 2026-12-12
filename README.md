@@ -9,6 +9,8 @@ Single-page Angular application using Brain.js in a Web Worker. No backend is ne
 - `npm test -- --watch=false` runs component tests.
 - `node --test tests/processing.test.cjs` checks the reference, difference grid, localization and real Brain.js CPU training/inference.
 - `node --test tests/dataset-server.test.mjs` checks the dataset folder server.
+- `node --test tests/localization.test.cjs` checks how suspicious grid cells become ranked regions and boxes.
+- `node scripts/external-check.mjs <folder>` trains the real worker on the dataset folder and classifies PNG images it never saw, labelled by their `Clean`/`Defective` folder or by `clean` in the name (`--per-class N`, `--epochs N`).
 - `npm run cross-validate` tunes the parameters on the PNG images of the dataset folder (see Cross-validation).
 
 ## Dataset folder

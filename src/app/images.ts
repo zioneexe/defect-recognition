@@ -57,9 +57,19 @@ export async function generateImage(item: DatasetImage): Promise<ImageAsset> {
   return toAsset(imageName(item), URL.createObjectURL(blob), blob.size);
 }
 
+// Copied into memory: a URL of the File itself is read from disk on every use,
+// so moving or deleting the file later would break recognition.
 export async function loadImage(file: File): Promise<ImageAsset> {
   if (!/\.(png|jpe?g|bmp)$/i.test(file.name)) throw Error('Choose a PNG, JPG or BMP image.');
-  return toAsset(file.name, URL.createObjectURL(file), file.size);
+
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await file.arrayBuffer();
+  } catch {
+    throw Error(`Cannot read ${file.name}. Use a supported image file.`);
+  }
+  const blob = new Blob([bytes], { type: file.type });
+  return toAsset(file.name, URL.createObjectURL(blob), blob.size);
 }
 
 // Copied into memory so the preview still works if the file is deleted.

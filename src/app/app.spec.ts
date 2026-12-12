@@ -222,4 +222,168 @@ describe('App', () => {
     }
     expect(app.validShape('Ellipse')).toBe(true);
   });
+
+  it('rejects epochs and learning rates outside their limits and accepts the boundaries', async () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    app.select('Circle');
+    const check = () =>
+      (app as unknown as { trainingSettingsError(): string }).trainingSettingsError();
+    for (const [epochs, rate] of [
+      [0, 0.05],
+      [5001, 0.05],
+      [2.5, 0.05],
+      [NaN, 0.05],
+      [100, 0],
+      [100, -0.1],
+      [100, 1.01],
+      [100, NaN],
+    ]) {
+      app.epochs = epochs;
+      app.learningRate = rate;
+      expect(check()).toContain('1–5000 epochs');
+      await app.train();
+      expect(app.training).toBe(false);
+      expect(app.error).toContain('1–5000 epochs');
+    }
+    for (const [epochs, rate] of [
+      [1, 1],
+      [5000, 0.0001],
+    ]) {
+      app.epochs = epochs;
+      app.learningRate = rate;
+      expect(check()).toBe('');
+    }
+  });
+
+  const pick = (...files: File[]) =>
+    ({ target: { files, value: 'C:\\fakepath\\x' } }) as unknown as Event;
+
+  it('refuses an input image of an unsupported format and keeps the previous one', async () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    const previous = { name: 'shape.png', width: 10, height: 10, size: 1, url: 'data:input' };
+    app.inputImage = previous;
+    for (const name of ['notes.txt', 'shape.gif', 'shape.webp', 'shape']) {
+      await app.upload(pick(new File(['x'], name)), 'recognition');
+      expect(app.error).toBe('Choose a PNG, JPG or BMP image.');
+      expect(app.inputImage).toBe(previous);
+      expect(app.loading).toBe(false);
+    }
+  });
+
+  it('shows a failed upload in an alert that can be dismissed', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const alert = () => element.querySelector('.error-banner[role="alert"]');
+    expect(alert()).toBeNull();
+    await app.upload(pick(new File(['x'], 'notes.txt')), 'recognition');
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(alert()?.textContent).toContain('Choose a PNG, JPG or BMP image.');
+    (alert()!.querySelector('button') as HTMLButtonElement).click();
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(alert()).toBeNull();
+  });
+
+  it('asks for exactly one input image and ignores an empty choice', async () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    await app.upload(pick(new File(['a'], 'a.png'), new File(['b'], 'b.png')), 'recognition');
+    expect(app.error).toBe('Choose one PNG, JPG or BMP image.');
+    expect(app.inputImage).toBeUndefined();
+    app.error = '';
+    await app.upload(pick(), 'recognition');
+    expect(app.error).toBe('');
+    expect(app.inputImage).toBeUndefined();
+  });
+
+  it('disables saving and ignores export and recognition until a result exists', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.inputImage = { name: 'shape.png', width: 10, height: 10, size: 1, url: 'data:input' };
+    fixture.detectChanges();
+    const buttons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.export-row button'),
+    ) as HTMLButtonElement[];
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    const logged = app.logs.length;
+    app.saveResult();
+    await app.saveImage();
+    await app.recognize();
+    expect(app.logs.length).toBe(logged);
+    expect(app.recognizing).toBe(false);
+    expect(app.result).toBeUndefined();
+  });
+
+  describe('an uploaded input image', () => {
+    const created: unknown[] = [];
+
+    beforeEach(() => {
+      created.length = 0;
+      // jsdom neither decodes images nor creates object URLs.
+      vi.stubGlobal(
+        'Image',
+        class {
+          naturalWidth = 30;
+          naturalHeight = 20;
+          onload?: () => void;
+          set src(_: string) {
+            setTimeout(() => this.onload?.());
+          }
+        },
+      );
+      URL.createObjectURL = (blob: Blob) => {
+        created.push(blob);
+        return 'blob:copy';
+      };
+      URL.revokeObjectURL = () => {};
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is copied into memory, so moving the original file cannot break recognition', async () => {
+      const app = TestBed.createComponent(App).componentInstance;
+      const file = new File([new Uint8Array([137, 80, 78, 71])], 'shape.png', {
+        type: 'image/png',
+      });
+      await app.upload(pick(file), 'recognition');
+      expect(app.error).toBe('');
+      expect(app.inputImage).toMatchObject({ name: 'shape.png', width: 30, height: 20 });
+      expect(created.length).toBe(1);
+      expect(created[0]).not.toBeInstanceOf(File);
+      expect((created[0] as Blob).size).toBe(4);
+    });
+
+    it('that can no longer be read is reported by its name', async () => {
+      const app = TestBed.createComponent(App).componentInstance;
+      const previous = { name: 'old.png', width: 10, height: 10, size: 1, url: 'data:old' };
+      app.inputImage = previous;
+      const moved = new File(['x'], 'moved.png');
+      moved.arrayBuffer = () => Promise.reject(new DOMException('Gone', 'NotReadableError'));
+      await app.upload(pick(moved), 'recognition');
+      expect(app.error).toBe('Cannot read moved.png. Use a supported image file.');
+      expect(app.inputImage).toBe(previous);
+    });
+  });
+
+  it('sends the file name to the worker and resets progress when recognition fails', async () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    const sent: any[] = [];
+    (app as any).worker = { postMessage: (message: any) => sent.push(message), terminate() {} };
+    app.trained = true;
+    app.inputImage = { name: 'shape.jpg', width: 10, height: 10, size: 1, url: 'blob:copy' };
+    await app.recognize();
+    expect(sent.at(-1)).toMatchObject({ type: 'recognize', name: 'shape.jpg' });
+    expect(app.progress).toBe(25);
+    (app as any).onWorkerMessage({
+      type: 'error',
+      message: 'Cannot load shape.jpg: Failed to fetch.',
+    });
+    expect(app.recognizing).toBe(false);
+    expect(app.progress).toBe(0);
+    expect(app.trained).toBe(true);
+    expect(app.error).toContain('shape.jpg');
+  });
 });
