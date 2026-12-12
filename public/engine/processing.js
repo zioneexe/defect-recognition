@@ -173,20 +173,24 @@ function reference(gray, radius = RADIUS) {
   return invert(openByReconstruction(invert(opened), radius));
 }
 
-const cellOf = (i) =>
-  Math.floor(Math.floor(i / SIZE) / CELL) * GRID + Math.floor((i % SIZE) / CELL);
+const cellOf = (i, side) => {
+  const cell = SIZE / side;
+  return Math.floor(Math.floor(i / SIZE) / cell) * side + Math.floor((i % SIZE) / cell);
+};
 
-function differenceGrid(image) {
+// Options are only changed by the cross-validation script; the app uses the defaults.
+function differenceGrid(image, { grid: side = GRID, threshold = THRESHOLD, radius = RADIUS } = {}) {
   const gray = grayscale(image);
-  const ref = reference(gray);
+  const ref = reference(gray, radius);
   const difference = new Float32Array(gray.length);
-  const grid = Array(GRID * GRID).fill(0);
+  const grid = Array(side * side).fill(0);
+  const area = (SIZE / side) ** 2;
 
   for (let i = 0; i < gray.length; i++) {
     const d = gray[i] - ref[i];
     // Soft threshold cuts off noise and texture.
-    difference[i] = Math.sign(d) * Math.max(0, Math.abs(d) - THRESHOLD);
-    grid[cellOf(i)] += difference[i] / (CELL * CELL);
+    difference[i] = Math.sign(d) * Math.max(0, Math.abs(d) - threshold);
+    grid[cellOf(i, side)] += difference[i] / area;
   }
 
   return { gray, reference: ref, difference, grid };
@@ -201,16 +205,16 @@ function fitScaling(grids) {
   return { scale: Math.max(0.02, percentile99) };
 }
 
-function neighbourMean(magnitude, index) {
-  const row = Math.floor(index / GRID);
-  const col = index % GRID;
+function neighbourMean(magnitude, index, side) {
+  const row = Math.floor(index / side);
+  const col = index % side;
   let sum = 0;
   let count = 0;
 
-  for (let r = Math.max(0, row - 1); r <= Math.min(GRID - 1, row + 1); r++) {
-    for (let c = Math.max(0, col - 1); c <= Math.min(GRID - 1, col + 1); c++) {
+  for (let r = Math.max(0, row - 1); r <= Math.min(side - 1, row + 1); r++) {
+    for (let c = Math.max(0, col - 1); c <= Math.min(side - 1, col + 1); c++) {
       if (r === row && c === col) continue;
-      sum += magnitude[r * GRID + c];
+      sum += magnitude[r * side + c];
       count++;
     }
   }
@@ -220,10 +224,11 @@ function neighbourMean(magnitude, index) {
 // 400 cell features (how much a cell stands out from its neighbours) + total, max and count.
 function features(grid, scaling) {
   const scale = scaling ? scaling.scale : 1;
+  const side = Math.round(Math.sqrt(grid.length));
   const magnitude = grid.map(Math.abs);
 
   const cells = magnitude.map((value, i) => {
-    const standsOut = Math.max(0, value - neighbourMean(magnitude, i));
+    const standsOut = Math.max(0, value - neighbourMean(magnitude, i, side));
     return Math.sqrt(standsOut / scale);
   });
 
@@ -235,7 +240,7 @@ function features(grid, scaling) {
     ...cells,
     Math.sqrt(total / scale / 4),
     Math.sqrt(strongest / scale),
-    Math.min(1, nonZero / 20),
+    Math.min(1, nonZero / side),
   ];
 }
 
