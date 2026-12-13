@@ -58,8 +58,8 @@ async function fetchWithRetry(url, name) {
 }
 
 // Images are loaded here so a background tab doesn't slow them down.
-async function loadPixels(url) {
-  const name = decodeURIComponent(url.split('?')[0].split('/').pop());
+// A blob URL ends in an id, so callers that have a file name pass it.
+async function loadPixels(url, name = decodeURIComponent(url.split('?')[0].split('/').pop())) {
   const response = await fetchWithRetry(url, name);
   if (!response.ok) throw Error(`Cannot read ${name}.`);
 
@@ -297,7 +297,7 @@ async function recognize(data) {
   if (!network) throw Error('Train a model before recognition.');
 
   const start = performance.now();
-  const pixels = data.url ? await loadPixels(data.url) : data.pixels;
+  const pixels = data.url ? await loadPixels(data.url, data.name) : data.pixels;
   const loaded = performance.now();
 
   const { grid, reference, difference } = differenceGrid(pixels);

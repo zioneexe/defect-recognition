@@ -160,3 +160,19 @@ test('keeps folder notes in a hidden file that is never listed', async () => {
   });
   assert.ok(!(await scan()).images.some((image) => image.path.includes('meta')));
 });
+
+test('keeps Cyrillic names and spaces and answers 400 to a malformed file URL', async () => {
+  const name = 'Circle/HighQuality/Clean/коло з діркою 1.png';
+  assert.equal((await put(name)).status, 201);
+  const listing = await (await fetch(`${base}/api/dataset`)).json();
+  assert.ok(listing.images.some((image) => image.path === name));
+  const encoded = name.split('/').map(encodeURIComponent).join('/');
+  assert.equal((await fetch(`${base}/api/files/${encoded}`)).status, 200);
+  for (const method of ['GET', 'PUT']) {
+    const response = await fetch(`${base}/api/files/Circle/HighQuality/Clean/%E0%A4%A.png`, {
+      method,
+      body: method === 'PUT' ? png : undefined,
+    });
+    assert.equal(response.status, 400, method);
+  }
+});

@@ -59,6 +59,9 @@ function worker() {
     Uint8Array,
     Uint8ClampedArray,
     Infinity,
+    // Like a blob URL whose file was moved away.
+    fetch: () => Promise.reject(new TypeError('Failed to fetch')),
+    setTimeout,
     self: { postMessage: (message) => messages.push(message) },
   });
   context.importScripts = (...names) =>
@@ -244,6 +247,9 @@ test('stratified holdout supports the minimum two images per class', async () =>
   });
   assert.equal(w.messages.at(-1).type, 'trained');
   assert.equal(w.messages.at(-1).validationCount, 2);
+  await w.send({ type: 'recognize', url: 'blob:http://localhost/16ef0181', name: 'shape.jpg' });
+  assert.equal(w.messages.at(-1).type, 'error');
+  assert.equal(w.messages.at(-1).message, 'Cannot load shape.jpg: Failed to fetch.');
 });
 
 test('GPU adapter retains late-grid cells with a smaller hidden layer', () => {

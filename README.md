@@ -9,6 +9,9 @@ Single-page Angular application using Brain.js in a Web Worker. No backend is ne
 - `npm test -- --watch=false` runs component tests.
 - `node --test tests/processing.test.cjs` checks the reference, difference grid, localization and real Brain.js CPU training/inference.
 - `node --test tests/dataset-server.test.mjs` checks the dataset folder server.
+- `node --test tests/localization.test.cjs` checks how suspicious grid cells become ranked regions and boxes.
+- `node scripts/external-check.mjs <folder>` trains the real worker on the dataset folder and classifies PNG images it never saw, labelled by their `Clean`/`Defective` folder or by `clean` in the name (`--per-class N`, `--epochs N`).
+- `npm run cross-validate` tunes the parameters on the PNG images of the dataset folder (see Cross-validation).
 
 ## Dataset folder
 
@@ -38,6 +41,10 @@ Training hands images to a Web Worker, which loads files and uploads by URL itse
 For a Defective classification, cells whose mean difference reaches 0.008 are suspicious; 8-adjacent suspicious cells form one region. Regions are ranked by how much clearing them lowers the network's defective score, then by their total difference. The UI synchronizes the selected region's original-image bounding box, highlighted grid cells, coordinates, size, average difference and anomaly score (a measure of departure from the reference, not a calibrated probability). The Defect Preview switches between the input, the reference that was used and the difference image. If no supporting region can be found, the UI explicitly reports localization failure.
 
 PNG/JPG/BMP exports contain the input image with detected-region annotations. JSON contains the classification, confidence, the 20 × 20 difference grid, the reference method, original-image coordinates and bounding boxes, occupied cells, original image dimensions and execution time. Clean classifications export without annotations.
+
+## Cross-validation
+
+`scripts/cross-validate.mjs` runs in Node on all CPU threads. It reads the PNG images of the dataset folder (resized to 200 × 200 by area averaging), keeps 20% of every shape/group/class as a test set and splits the rest into 5 stratified folds (`--folds N` changes the number, `--quick` runs a small smoke test). Stage 1 compares hidden layers [6], [12], [24], [12, 6], learning rates 0.01–0.3 and 25–200 epochs on the app preprocessing. Stage 2 takes the best network and varies one preprocessing parameter at a time (grid 10/20/25/40, threshold 0.05–0.2, reference radius 6/10/14) and also tries raw cell means instead of the neighbour contrast. The chosen settings and the app settings are then trained on all cross-validation images and checked on the test set. Results go to `report/cross-validation.md` and `report/cross-validation.json`.
 
 ## Modules
 
